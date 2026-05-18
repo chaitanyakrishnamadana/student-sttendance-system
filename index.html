@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Attendance System</title>
+  <style>
+    /* ---- Base ---- */
+    :root{
+      --bg:#f3f6fb;
+      --card:#ffffff;
+      --accent:#0f6cff;
+      --accent-2:#06b6d4;
+      --muted:#6b7280;
+      --danger:#ef4444;
+      --success:#16a34a;
+      --glass: rgba(255,255,255,0.7);
+      --shadow: 0 6px 20px rgba(14,30,37,0.08);
+      --radius:12px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#e8f0ff 0%, #f7fbff 100%);color:#0f172a;}
+    .wrap{max-width:1100px;margin:28px auto;padding:20px;}
+    header{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;
+    }
+    .brand{
+      display:flex;gap:12px;align-items:center;
+    }
+    .logo{
+      width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:20px;box-shadow:var(--shadow);
+    }
+    h1{font-size:20px;margin:0;}
+    p.lead{margin:0;color:var(--muted);font-size:13px;}
+
+    /* ---- Layout ---- */
+    .grid{display:grid;grid-template-columns: 360px 1fr;gap:18px;}
+    @media(max-width:880px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);padding:18px;border-radius:var(--radius);box-shadow:var(--shadow);}
+
+    /* ---- Form ---- */
+    .form-row{display:grid;grid-template-columns:1fr 90px;gap:10px;margin-bottom:10px}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;background:transparent;font-size:14px;box-sizing:border-box;
+    }
+    button{
+      padding:10px 12px;border-radius:10px;border:none;background:var(--accent);color:white;font-weight:600;cursor:pointer;
+    }
+    button.secondary{background:transparent;color:var(--accent);border:1px solid rgba(15,108,255,0.12)}
+    button.ghost{background:transparent;border:1px dashed #e2e8f0;color:var(--muted)}
+    .small-btn{padding:8px 10px;font-size:13px;border-radius:8px}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* ---- Student List ---- */
+    .list{max-height:520px;overflow:auto;margin-top:8px;border-radius:8px;border:1px solid #f1f5f9;padding:8px;background:linear-gradient(180deg, rgba(15,108,255,0.02), transparent)}
+    .student-row{display:flex;align-items:center;justify-content:space-between;padding:8px;border-radius:8px;gap:8px}
+    .student-row:hover{background:#f8fbff}
+    .student-ident{display:flex;gap:10px;align-items:center;min-width:0}
+    .avatar{width:44px;height:44px;border-radius:8px;background:#eef6ff;color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .smeta{overflow:hidden}
+    .smeta .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .smeta .sub{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .count-badge{background:#f1f5f9;padding:6px 8px;border-radius:8px;font-weight:700;color:#0f172a;min-width:68px;text-align:center}
+
+    /* ---- Output / Details ---- */
+    .output-area{min-height:180px}
+    pre{white-space:pre-wrap;word-wrap:break-word;font-family:inherit;font-size:14px;color:#0f172a;margin:0}
+    .dates-list{margin-top:10px}
+    .date-pill{display:inline-block;background:#f1f5f9;padding:6px 8px;border-radius:999px;margin:4px 6px 4px 0;font-size:13px}
+
+    /* ---- Stats ---- */
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .stat-card{padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);border:1px solid #eef4ff}
+    .progress{height:12px;background:#eef2ff;border-radius:999px;overflow:hidden;margin-top:8px}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-2),var(--accent));}
+
+    /* ---- Footer Controls ---- */
+    .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+    /* ---- tiny helpers ---- */
+    .right{margin-left:auto}
+    .danger{color:var(--danger)}
+    .success{color:var(--success)}
+    .tiny{font-size:12px;color:var(--muted)}
+    .separator{height:1px;background:#f1f5f9;margin:12px 0;border-radius:2px}
+    .checkbox{width:18px;height:18px}
+    .table-head{display:flex;gap:8px;padding:8px 10px;font-size:13px;color:var(--muted);font-weight:600}
+    .table-col{flex:1}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">AS</div>
+        <div>
+          <h1>Student Attendance</h1>
+          <p class="lead">Friendly UI • Local persistence • CSV import/export • Bulk actions</p>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="tiny">Records saved in your browser</div>
+        <div class="tiny">Local time: <span id="localTime"></span></div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Controls / Add Student / Actions -->
+      <div>
+        <div class="card">
+          <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;">
+            <div>
+              <strong>Add Student</strong>
+              <div class="muted" style="margin-top:5px">Add roll number and name to start tracking.</div>
+            </div>
+            <div class="muted tiny">Total students: <span id="totalStudents">0</span></div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label for="rollInput">Roll Number</label>
+            <input type="number" id="rollInput" placeholder="e.g. 101" min="1" />
+
+            <label for="nameInput" style="margin-top:8px">Student Name</label>
+            <input type="text" id="nameInput" placeholder="e.g. Chaitanya" />
+
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button id="addBtn">Add / Update Student</button>
+              <button id="bulkAddBtn" class="secondary small-btn" title="Add many">Bulk Add (CSV)</button>
+            </div>
+            <div id="addMsg" class="muted tiny" style="margin-top:8px"></div>
+          </div>
+
+          <div class="separator"></div>
+
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="flex:1">
+              <label for="datePicker">Attendance Date</label>
+              <input type="date" id="datePicker" />
+            </div>
+            <div style="width:120px;align-self:end">
+              <button id="markTodayBtn" class="small-btn">Mark Today</button>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button id="markBtn">Mark Selected Present</button>
+            <button id="clearAllBtn" class="ghost">Clear All</button>
+          </div>
+
+          <div class="separator"></div>
+
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" id="searchInput" placeholder="Search by roll or name" />
+            <button id="exportBtn" class="secondary small-btn">Export CSV</button>
+            <input id="importFile" type="file" accept=".csv" style="display:none" />
+            <button id="importBtn" class="secondary small-btn">Import CSV</button>
+          </div>
+
+          <div class="separator"></div>
+
+          <div>
+            <strong>Bulk mark</strong>
+            <div class="muted tiny">Select multiple students from the list on the right and click "Mark Selected Present".</div>
+          </div>
+        </div>
+
+        <div style="height:14px"></div>
+
+        <div class="card">
+          <strong>Class Stats</strong>
+          <div class="muted tiny" style="margin-top:6px">Overview of attendance across students</div>
+          <div style="margin-top:12px" id="statsBox">
+            <!-- stats injected here -->
+            <div class="stat-card" style="margin-top:10px">No data yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Student list + details -->
+      <div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <strong>Students</strong>
+              <div class="muted tiny" id="studentsSub">Select to view details or check to mark attendance</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="muted tiny">Sort:</div>
+              <select id="sortSelect">
+                <option value="roll">Roll (asc)</option>
+                <option value="roll-desc">Roll (desc)</option>
+                <option value="present">Days Present</option>
+                <option value="name">Name</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="list" id="studentList" style="margin-top:10px">
+            <!-- student rows injected here -->
+            <div class="muted tiny">No students yet. Add one on the left.</div>
+          </div>
+        </div>
+
+        <div style="height:14px"></div>
+
+        <div class="card output-area" id="detailCard">
+          <strong id="detailTitle">Attendance Details</strong>
+          <div id="detailBody" style="margin-top:8px" class="muted">Select a student to see attendance dates.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // -------------------------
+    // Attendance App (single-file)
+    // -------------------------
+    // Data model:
+    // attendanceData = {
+    //   students: {
+    //     "101": { roll: "101", name: "John", dates: ["2025-11-01", "2025-11-02"] },
+    //     ...
+    //   }
+    // }
+
+    const STORAGE_KEY = 'attendanceData_v1';
+    const nowEl = document.getElementById('localTime');
+    function showLocalTime(){
+      const d = new Date();
+      nowEl.textContent = d.toLocaleString();
+    }
+    setInterval(showLocalTime, 1000);
+    showLocalTime();
+
+    // utility
+    const qs = (sel)=>document.querySelector(sel);
+    const getTodayDate = ()=> new Date().toISOString().split('T')[0];
+    const el = (id)=>document.getElementById(id);
+
+    // init date picker default to today
+    el('datePicker').value = getTodayDate();
+
+    let state = { students: {} };
+
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    function loadState(){
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = JSON.parse(raw);
+        else state = { students: {} };
+      } catch(e){
+        console.error('Failed to load state', e);
+        state = { students: {} };
+      }
+    }
+
+    // initial load
+    loadState();
+
+    // UI references
+    const rollInput = el('rollInput');
+    const nameInput = el('nameInput');
+    const addBtn = el('addBtn');
+    const addMsg = el('addMsg');
+    const studentList = el('studentList');
+    const totalStudents = el('totalStudents');
+    const markBtn = el('markBtn');
+    const markTodayBtn = el('markTodayBtn');
+    const datePicker = el('datePicker');
+    const searchInput = el('searchInput');
+    const exportBtn = el('exportBtn');
+    const importBtn = el('importBtn');
+    const importFile = el('importFile');
+    const clearAllBtn = el('clearAllBtn');
+    const detailTitle = el('detailTitle');
+    const detailBody = el('detailBody');
+    const statsBox = el('statsBox');
+    const sortSelect = el('sortSelect');
+    const bulkAddBtn = el('bulkAddBtn');
+
+    // Helpers
+    function formatName(n){ return (n||'').trim(); }
+    function formatRoll(r){ return String(r).trim(); }
+    function toast(msg, duration=2200){
+      addMsg.textContent = msg;
+      setTimeout(()=>{ if(addMsg.textContent===msg) addMsg.textContent=''; }, duration);
+    }
+
+    function validateRoll(roll){
+      if(!roll) return 'Roll is required';
+      const n = Number(roll);
+      if(!Number.isFinite(n) || n<=0 || !Number.isInteger(n)) return 'Roll must be a positive integer';
+      return null;
+    }
+
+    // CRUD: Add / Update student
+    addBtn.addEventListener('click', ()=>{
+      const roll = formatRoll(rollInput.value);
+      const name = formatName(nameInput.value);
+      const err = validateRoll(roll);
+      if(err){ toast(err); return; }
+      if(!name){ toast('Please enter student name'); return; }
+      const exists = !!state.students[roll];
+      state.students[roll] = state.students[roll] || { roll, name: '', dates: [] };
+      state.students[roll].name = name;
+      saveState();
+      renderStudents();
+      rollInput.value=''; nameInput.value='';
+      toast(exists ? 'Student updated' : 'Student added');
+    });
+
+    // Bulk add CSV quick input (simple prompt)
+    bulkAddBtn.addEventListener('click', ()=>{
+      const sample = '101,John Doe\\n102,Jane Smith';
+      const txt = prompt('Paste CSV rows (roll,name) one per line:', sample);
+      if(!txt) return;
+      const lines = txt.split('\\n').map(l=>l.trim()).filter(Boolean);
+      let added=0, updated=0;
+      for(const ln of lines){
+        const [r, ...rest] = ln.split(',');
+        if(!r) continue;
+        const roll = formatRoll(r);
+        const name = rest.join(',').trim() || `Student ${roll}`;
+        const err = validateRoll(roll);
+        if(err) continue;
+        const exists = !!state.students[roll];
+        state.students[roll] = state.students[roll] || { roll, name:'', dates:[] };
+        state.students[roll].name = name;
+        if(exists) updated++; else added++;
+      }
+      saveState();
+      renderStudents();
+      toast(`Bulk import done. Added: ${added}, Updated: ${updated}`);
+    });
+
+    // Render students list
+    function getSortedStudentsArray(){
+      const arr = Object.values(state.students || []);
+      const sort = sortSelect.value;
+      if(sort === 'roll') arr.sort((a,b)=>Number(a.roll)-Number(b.roll));
+      else if(sort === 'roll-desc') arr.sort((a,b)=>Number(b.roll)-Number(a.roll));
+      else if(sort === 'present') arr.sort((a,b)=>b.dates.length - a.dates.length);
+      else if(sort === 'name') arr.sort((a,b)=>a.name.localeCompare(b.name));
+      return arr;
+    }
+
+    function renderStudents(){
+      const filter = (searchInput.value||'').trim().toLowerCase();
+      const arr = getSortedStudentsArray();
+      studentList.innerHTML = '';
+      if(arr.length===0){
+        studentList.innerHTML = '<div class="muted tiny">No students yet. Add one on the left.</div>';
+        totalStudents.textContent = '0';
+        statsBox.innerHTML = '<div class="stat-card" style="margin-top:10px">No data yet.</div>';
+        return;
+      }
+      let shown = 0;
+      for(const s of arr){
+        if(filter){
+          if(!(s.roll.toLowerCase().includes(filter) || (s.name||'').toLowerCase().includes(filter))) continue;
+        }
+        shown++;
+        const row = document.createElement('div');
+        row.className = 'student-row';
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;min-width:0" class="student-row-left">
+            <input class="checkbox" type="checkbox" data-roll="${s.roll}" style="flex:0 0 auto" title="Select for bulk actions" />
+            <div class="student-ident" style="min-width:0">
+              <div class="avatar">${escapeHtml(s.name||s.roll).charAt(0).toUpperCase()}</div>
+              <div class="smeta">
+                <div class="name">${escapeHtml(s.name || '—')}</div>
+                <div class="sub">Roll: <strong>${escapeHtml(s.roll)}</strong></div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="count-badge">${s.dates.length}d</div>
+            <button class="small-btn" data-action="view" data-roll="${s.roll}">View</button>
+            <button class="small-btn secondary" data-action="mark" data-roll="${s.roll}">Mark</button>
+            <button class="small-btn ghost" data-action="delete" data-roll="${s.roll}">Delete</button>
+          </div>
+        `;
+        // event delegation handled below
+        studentList.appendChild(row);
+      }
+      // If none shown due to filter
+      if(shown===0){
+        studentList.innerHTML = '<div class="muted tiny">No matching students.</div>';
+      }
+      totalStudents.textContent = Object.keys(state.students).length;
+      renderStats();
+    }
+
+    // render stats
+    function renderStats(){
+      const students = Object.values(state.students);
+      if(students.length===0){
+        statsBox.innerHTML = '<div class="stat-card" style="margin-top:10px">No data yet.</div>';
+        return;
+      }
+      const totalDays = (()=> {
+        // unique date set across class
+        const set = new Set();
+        students.forEach(s=> s.dates.forEach(d => set.add(d)));
+        return set.size;
+      })();
+      // create simple stats listing top attendees
+      const top = students.slice().sort((a,b)=>b.dates.length - a.dates.length).slice(0,4);
+
+      let html = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>${students.length}</strong> students</div>
+          <div class="muted tiny">Distinct attendance days: <strong>${totalDays}</strong></div>
+        </div>
+        <div style="margin-top:10px;display:grid;gap:8px">
+      `;
+      for(const s of top){
+        const pct = totalDays? Math.round((s.dates.length/totalDays)*100) : 0;
+        html += `
+          <div class="stat-card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div><strong>${escapeHtml(s.name)}</strong> <div class="tiny">Roll ${escapeHtml(s.roll)}</div></div>
+              <div class="muted tiny">${s.dates.length} days</div>
+            </div>
+            <div class="progress"><i style="width:${pct}%"></i></div>
+          </div>
+        `;
+      }
+      html += '</div>';
+      statsBox.innerHTML = html;
+    }
+
+    // event delegation for student list buttons
+    studentList.addEventListener('click', (ev)=>{
+      const btn = ev.target.closest('button');
+      if(!btn) return;
+      const action = btn.dataset.action;
+      const roll = btn.dataset.roll;
+      if(!action || !roll) return;
+      if(action === 'view') showStudentDetails(roll);
+      else if(action === 'mark') markSingle(roll);
+      else if(action === 'delete') deleteStudent(roll);
+    });
+
+    // Show details
+    function showStudentDetails(roll){
+      const s = state.students[roll];
+      if(!s){ detailTitle.textContent='Attendance Details'; detailBody.innerHTML = '<div class="muted">Student not found.</div>'; return;}
+      detailTitle.textContent = `${s.name} — Roll ${s.roll}`;
+      if(s.dates.length===0){
+        detailBody.innerHTML = `<div class="muted">No attendance recorded yet for this student.</div>`;
+        return;
+      }
+      // show list of dates (latest first)
+      const sorted = s.dates.slice().sort((a,b)=> b.localeCompare(a));
+      let out = `<div class="muted tiny">Total days present: <strong>${s.dates.length}</strong></div>`;
+      out += '<div class="dates-list">';
+      for(const d of sorted){
+        out += `<span class="date-pill">${escapeHtml(d)}</span>`;
+      }
+      out += '</div>';
+      out += `<div style="margin-top:12px;display:flex;gap:8px"><button class="small-btn" id="removeDateBtn">Remove last</button> <button class="small-btn secondary" id="clearStudentDates">Clear all</button></div>`;
+      detailBody.innerHTML = out;
+
+      // attach handlers for remove/clear (dynamic)
+      el('removeDateBtn').addEventListener('click', ()=>{
+        if(!confirm('Remove the most recent attendance date for this student?')) return;
+        s.dates.sort(); s.dates.pop();
+        saveState(); renderStudents(); showStudentDetails(roll);
+      });
+      el('clearStudentDates').addEventListener('click', ()=>{
+        if(!confirm('Clear all attendance dates for this student?')) return;
+        s.dates = [];
+        saveState(); renderStudents(); showStudentDetails(roll);
+      });
+    }
+
+    // Mark single
+    function markSingle(roll){
+      const s = state.students[roll];
+      if(!s){ toast('Student not found'); return; }
+      const date = datePicker.value || getTodayDate();
+      if(!s.dates.includes(date)) s.dates.push(date);
+      saveState(); renderStudents(); showStudentDetails(roll);
+      toast(`Marked ${s.name} present on ${date}`);
+    }
+
+    // Delete student
+    function deleteStudent(roll){
+      const s = state.students[roll];
+      if(!s) return;
+      if(!confirm(`Delete student ${s.name} (Roll ${s.roll})? This will remove all records.`)) return;
+      delete state.students[roll];
+      saveState(); renderStudents();
+      detailTitle.textContent='Attendance Details';
+      detailBody.innerHTML = '<div class="muted">Select a student to see attendance dates.</div>';
+      toast('Student deleted');
+    }
+
+    // Bulk mark selected present
+    markBtn.addEventListener('click', ()=>{
+      const date = datePicker.value || getTodayDate();
+      const checkboxes = [...studentList.querySelectorAll('input[type="checkbox"]')];
+      const selected = checkboxes.filter(c=>c.checked).map(c=>c.dataset.roll);
+      if(selected.length===0){ toast('Select at least one student to mark'); return; }
+      for(const r of selected){
+        const s = state.students[r];
+        if(!s) continue;
+        if(!s.dates.includes(date)) s.dates.push(date);
+      }
+      saveState(); renderStudents();
+      toast(`Marked ${selected.length} student(s) present on ${date}`);
+    });
+
+    // Mark today quick action: marks all students present today
+    markTodayBtn.addEventListener('click', ()=>{
+      const date = getTodayDate();
+      const students = Object.values(state.students);
+      if(students.length===0){ toast('No students to mark'); return; }
+      for(const s of students){
+        if(!s.dates.includes(date)) s.dates.push(date);
+      }
+      saveState(); renderStudents();
+      toast(`Marked all ${students.length} students present for ${date}`);
+    });
+
+    // search filter
+    searchInput.addEventListener('input', ()=>{ renderStudents(); });
+
+    // sort change
+    sortSelect.addEventListener('change', ()=> renderStudents());
+
+    // export CSV
+    exportBtn.addEventListener('click', ()=>{
+      const rows = [];
+      // first rows: students (roll,name,dates semicolon separated)
+      for(const s of Object.values(state.students)){
+        rows.push([s.roll, `"${(s.name||'').replace(/"/g,'""')}"`, `"${(s.dates||[]).join(';')}"`]);
+      }
+      const csv = ['roll,name,dates'].concat(rows.map(r => r.join(','))).join('\\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `attendance_export_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      toast('CSV exported');
+    });
+
+    // import CSV
+    importBtn.addEventListener('click', ()=> importFile.click());
+    importFile.addEventListener('change', (ev)=>{
+      const f = ev.target.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = (e)=>{
+        const txt = e.target.result;
+        // parse CSV (simple): expect header roll,name,dates where dates is semicolon separated
+        const lines = txt.split(/\\r?\\n/).map(l=>l.trim()).filter(Boolean);
+        if(lines.length===0){ toast('Empty file'); return; }
+        const header = lines.shift().toLowerCase();
+        let added=0, updated=0;
+        for(const ln of lines){
+          // naive CSV parse supporting quoted name
+          const parts = parseCsvLine(ln);
+          if(parts.length < 1) continue;
+          const roll = formatRoll(parts[0]);
+          if(!roll) continue;
+          const name = (parts[1] || '').replace(/^"|"$/g,'').trim() || `Student ${roll}`;
+          const dates = (parts[2] || '').replace(/^"|"$/g,'').trim();
+          const dateArr = dates? dates.split(';').map(d=>d.trim()).filter(Boolean):[];
+          const exists = !!state.students[roll];
+          state.students[roll] = state.students[roll] || { roll, name:'', dates:[] };
+          state.students[roll].name = name;
+          // merge unique dates
+          const set = new Set([...(state.students[roll].dates||[]), ...dateArr]);
+          state.students[roll].dates = Array.from(set).sort();
+          if(exists) updated++; else added++;
+        }
+        saveState();
+        renderStudents();
+        toast(`Imported. Added: ${added}, Updated: ${updated}`);
+      };
+      reader.readAsText(f);
+      // reset input
+      importFile.value = '';
+    });
+
+    // parse CSV line (very simple, handles quoted fields with commas)
+    function parseCsvLine(line){
+      const out = [];
+      let cur = '', inQuote = false;
+      for(let i=0;i<line.length;i++){
+        const ch = line[i];
+        if(ch === '"' ){ inQuote = !inQuote; cur += ch; continue; }
+        if(ch === ',' && !inQuote){ out.push(cur.trim()); cur=''; continue; }
+        cur += ch;
+      }
+      if(cur!=='') out.push(cur.trim());
+      return out;
+    }
+
+    // clear all data
+    clearAllBtn.addEventListener('click', ()=>{
+      if(!confirm('Clear ALL students and attendance? This cannot be undone.')) return;
+      state = { students: {} };
+      saveState();
+      renderStudents();
+      detailTitle.textContent='Attendance Details';
+      detailBody.innerHTML = '<div class="muted">Select a student to see attendance dates.</div>';
+      toast('All cleared');
+    });
+
+    // helper: remove HTML injection
+    function escapeHtml(s){
+      if(!s) return '';
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // small utility to mark checked boxes on click of row (nice UX)
+    studentList.addEventListener('change', (ev)=>{
+      if(ev.target && ev.target.matches('input[type="checkbox"]')) return;
+    });
+
+    // delete with keyboard: Delete key clears selection - not needed
+
+    // Mark single via dataset buttons done earlier
+
+    // Initial render
+    renderStudents();
+
+    // Utility: show message if state changed externally (not needed)
+
+    // keyboard shortcuts (optional)
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'm' && e.altKey){ e.preventDefault(); markBtn.click(); }
+      if(e.key === 'a' && e.altKey){ e.preventDefault(); addBtn.click(); }
+    });
+
+    // Small polish: when clicking on a student's name area, show details
+    studentList.addEventListener('click', (ev)=>{
+      const rowLeft = ev.target.closest('.student-ident');
+      if(rowLeft){
+        const chk = rowLeft.parentElement.querySelector('input[type="checkbox"]');
+        const roll = chk && chk.dataset.roll;
+        if(roll) showStudentDetails(roll);
+      }
+    });
+
+    // initial detail placeholder
+    detailTitle.textContent='Attendance Details';
+    detailBody.innerHTML = '<div class="muted">Select a student to see attendance dates.</div>';
+
+    // ensure date strings stored sorted & unique
+    function normalizeAllDates(){
+      for(const s of Object.values(state.students)){
+        s.dates = Array.from(new Set(s.dates || [])).sort();
+      }
+      saveState();
+    }
+    normalizeAllDates();
+
+    // small accessibility: focus inputs on load
+    rollInput.focus();
+
+    // End of script
+  </script>
+</body>
+</html>
